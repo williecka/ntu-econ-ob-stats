@@ -25,21 +25,28 @@ def key(row,offset,day):
  no=row[3 if offset==0 else 21].strip()
  if no and day>info.get('latest_no',('',''))[0]:info['latest_no']=(day,no)
  return ident
-asof='2026-12-03'
-start,end=2015,2026
+start=2015
 # ScoreCardList filters by column A (official game-code prefix), not column B (actual date).
 with (src/'official.csv').open(encoding='utf-8-sig',newline='') as f:
  rows=list(csv.reader(f))
  assert rows[0][:3]==['場編','日期','球場']
- fixtures=[]
+ raw_fixtures=[]
+ scored_dates=[]
+ scored_seasons=[2026]
  for row in rows[1:]:
   code,day,field,_,_,away,home,ar,hr,link=(row+['']*10)[:10]
   if team not in (away,home): continue
   d=date(*map(int,day.split('/'))).isoformat()
   m=re.match(r'^((?:19|20)\d{2})',code)
   season=m[1] if m else None
-  if season and not start<=int(season)<=end:continue
-  fixtures.append((d,code,season,field,away,home,ar,hr,link))
+  if season and int(season)<start:continue
+  if number(ar) is not None and number(hr) is not None and (d,away,home,ar,hr)!=('2026-04-11','永春TB',team,'17','10'):
+   scored_dates.append(d)
+   if season: scored_seasons.append(int(season))
+  raw_fixtures.append((d,code,season,field,away,home,ar,hr,link))
+ end=max(scored_seasons)
+ asof=max(scored_dates) if scored_dates else '2026-12-03'
+ fixtures=[r for r in raw_fixtures if not r[2] or start<=int(r[2])<=end]
  assert len({r[1] for r in fixtures if r[1]})==sum(bool(r[1]) for r in fixtures)
 for i,(d,code,y,field,away,home_name,ar,hr,link) in enumerate(sorted(fixtures)):
  home=home_name==team
