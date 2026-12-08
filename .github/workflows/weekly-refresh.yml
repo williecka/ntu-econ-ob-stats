@@ -1,0 +1,177 @@
+name: Weekly Data Check (Fri 09:00 Asia/Taipei)
+
+on:
+  schedule:
+    # UTC 週五 01:00 = 台灣時間（Asia/Taipei, UTC+8）週五 09:00
+    - cron: '0 1 * * 5'
+  workflow_dispatch:
+    inputs:
+      season:
+        description: '要檢查的球季年度（預設 2026）'
+        required: false
+        default: '2026'
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  weekly-refresh:
+    runs-on: ubuntu-latest
+    env:
+      SEASON: ${{ github.event.inputs.season || '2026' }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch candidate league tables and scorecards (non-destructive)
+        id: candidate
+        run: |
+          set +e
+          CAND="candidate-${SEASON}"
+          rm -rf "$CAND"
+          python3 -B refresh_inputs.py "$CAND" --season "$SEASON" > candidate.log 2>&1
+          RC=$?
+          cat candidate.log
+          echo "rc=$RC" >> "$GITHUB_OUTPUT"
+          if [ "$RC" -eq 0 ] && [ -d "$CAND" ]; then
+            HAS_CAND_DIFF=0
+            for f in official.csv standings.csv schedule.json; do
+              if ! cmp -s "$f" "$CAND/$f"; then
+                HAS_CAND_DIFF=1
+                echo "DIFF: $f" >> candidate_diff.txt
+              fi
+            done
+            for rf in "$CAND"/raw/*.csv; do
+              [ -e "$rf" ] || continue
+              base=$(basename "$rf")
+              if [ ! -f "raw/$base" ] || ! cmp -s "raw/$base" "$rf"; then
+                HAS_CAND_DIFF=1
+                echo "DIFF: raw/$base" >> candidate_diff.txt
+              fi
+            done
+            echo "has_diff=$HAS_CAND_DIFF" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_diff=0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload candidate snapshot for manual review (if changed)
+        if: steps.candidate.outputs.has_diff == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate-${{ env.SEASON }}-${{ github.run_id }}
+          path: |
+            candidate-${{ env.SEASON }}/
+            candidate.log
+            candidate_diff.txt
+          retention-days: 14
+
+      - name: Refresh roster and videos (keep prior data on source failure)
+        id: refresh
+        working-directory: site
+        run: |
+          set +e
+          python3 -B refresh_roster.py > ../roster.log 2>&1
+          ROSTER_RC=$?
+          cat ../roster.log
+
+          python3 -B refresh_videos.py > ../videos.log 2>&1
+          VIDEOS_RC=$?
+          cat ../videos.log
+
+          echo "roster_rc=$ROSTER_RC" >> "$GITHUB_OUTPUT"
+          echo "videos_rc=$VIDEOS_RC" >> "$GITHUB_OUTPUT"
+
+      - name: Rebuild data.js if roster changed and run regression tests
+        working-directory: site
+        run: |
+          if ! git diff --quiet reference/ntu-econ-roster.json; then
+            python3 -B aggregate.py ..
+          fi
+          node verify.cjs
+          python3 -B verify_roster.py
+
+      - name: Clean temporary candidate directory before git check
+        run: |
+          rm -rf "candidate-${SEASON}"
+
+      - name: Open Pull Request if verified roster/video changes exist
+        id: pr
+        run: |
+          CHANGED=$(git status --porcelain site/reference/ntu-econ-roster.json site/dist/data.js site/dist/videos.js)
+          if [ -z "$CHANGED" ]; then
+            echo "無名單或影片變動，不建立 PR。"
+            echo "pr_created=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          BRANCH="auto/weekly-refresh-$(date -u +%Y%m%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add site/reference/ntu-econ-roster.json site/dist/data.js site/dist/videos.js
+          git commit -m "chore: weekly roster/video refresh ($(date -u +%Y-%m-%d))"
+          git push -f origin "$BRANCH"
+
+          BODY=$(cat <<'EOF'
+          ## 每週五自動檢查更新（名單／影片）
+
+          已通過 `node verify.cjs` 與 `python3 -B verify_roster.py` 回歸測試。
+          合併此 PR 到 `main` 後，GitHub Pages 將自動重新發佈 `site/dist`。
+
+          ### 變更檔案
+          EOF
+          )
+          BODY="${BODY}"$'\n```text\n'"${CHANGED}"$'\n```'
+
+          if [ "${{ steps.candidate.outputs.has_diff }}" = "1" ]; then
+            BODY="${BODY}"$'\n\n### 另偵測到候選賽果／戰績變動\n請至本次 Actions 執行的 Artifacts 下載 `candidate-${SEASON}-${{ github.run_id }}` 進行人工核對，再決定是否更新快照與 `asof`。'
+          fi
+
+          if gh pr list --head "$BRANCH" --state open --json number -q '.[0].number' | grep -q '[0-9]'; then
+            gh pr edit "$BRANCH" --body "$BODY"
+          else
+            gh pr create --base main --head "$BRANCH" --title "每週更新：名單／影片自動同步 ($(date -u +%Y-%m-%d))" --body "$BODY"
+          fi
+          echo "pr_created=1" >> "$GITHUB_OUTPUT"
+
+      - name: Notify via Issue if only candidate game/standings changes exist
+        if: steps.candidate.outputs.has_diff == '1' && steps.pr.outputs.pr_created != '1'
+        run: |
+          DIFF_SUMMARY=$(cat candidate_diff.txt)
+          LOG_SUMMARY=$(cat candidate.log)
+          gh issue create \
+            --title "每週核對提醒：偵測到 ${SEASON} 球季候選戰報／戰績變動 ($(date -u +%Y-%m-%d))" \
+            --body "$(cat <<EOF
+          每週五 09:00（台灣時間）自動檢查偵測到聯盟公開表單或戰報有新變動。
+          依交接安全規則，排程**不會自動覆蓋**正式快照，請人工核對後再更新：
+
+          ### 偵測到的差異檔案
+          \`\`\`text
+          ${DIFF_SUMMARY}
+          \`\`\`
+
+          ### 候選抓取紀錄
+          \`\`\`text
+          ${LOG_SUMMARY}
+          \`\`\`
+
+          ### 後續步驟
+          1. 至本次 Actions 頁面下載 Artifact：\`candidate-${SEASON}-${{ github.run_id }}\`。
+          2. 核對場編、隊名、正式比分、戰報兩隊、打席與出局數；確認無缺漏再將新檔案合併進正式快照（保留既有歷史 \`raw/\`）。
+          3. 視需要更新 \`site/aggregate.py\` 的 \`asof\`（及跨年時的 \`end\`）與 \`site/verify.cjs\` 最新季預期值。
+          4. 在 \`site/\` 執行 \`python3 -B aggregate.py ..\`、\`node verify.cjs\`、\`python3 -B verify_roster.py\` 通過後推送至 \`main\`，GitHub Pages 即自動部署。
+          EOF
+          )"
