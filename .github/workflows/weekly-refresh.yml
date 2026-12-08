@@ -112,7 +112,7 @@ jobs:
       - name: Commit and push verified changes to main
         id: push
         run: |
-          CHANGED=$(git status --porcelain official.csv standings.csv schedule.json raw/ site/reference/ntu-econ-roster.json site/dist/data.js site/dist/videos.js)
+          CHANGED=$(git status --porcelain official.csv standings.csv schedule.json raw/ site/reference/ntu-econ-roster.json site/dist/data.js site/dist/videos.js site/dist/index.html)
           if [ -z "$CHANGED" ]; then
             echo "無實質變動，不重新發佈。"
             echo "changed=0" >> "$GITHUB_OUTPUT"
@@ -122,7 +122,7 @@ jobs:
           echo "$CHANGED"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add official.csv standings.csv schedule.json raw/ site/reference/ntu-econ-roster.json site/dist/data.js site/dist/videos.js
+          git add official.csv standings.csv schedule.json raw/ site/reference/ntu-econ-roster.json site/dist/data.js site/dist/videos.js site/dist/index.html
           git commit -m "chore: weekly auto-update (${{ steps.meta.outputs.today }})"
           git push origin main
           echo "changed=1" >> "$GITHUB_OUTPUT"
