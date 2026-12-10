@@ -62,3 +62,7 @@ python3 -m http.server 8080 --directory site/dist
 - 兩個工作流上傳後都必須等待同 run 指定 artifact 可見，才單次執行 deploy-pages；不得盲目重送部署 POST。
 - 所有週更失敗透過 failure() 告警；部署失敗時倉庫可能已推送，告警不可宣稱所有狀態均未改動。
 - 公開文字資源固定 UTF-8/LF，保留依內容產生的 ?v=，不可手動硬寫。
+
+## 6. 已有單次驗收，禁止重複建立
+已建立並於 2026-12-10 再次確認啟用的 Codex 單次驗收任務：2026-12-11 09:15（Asia/Taipei，UTC+08:00），名稱「驗收台大經濟 OB 首次週五排程」，ID `fb4f6f12-0790-45f0-9290-52835081043b`，狀態 ACTIVE，綁定本對話。若 GitHub run 仍在執行，持續追蹤至完成或失敗後回報；沒有對應 run 則查至當日 11:00 後回報異常。後續 AI 必須先查此 ID 並沿用既有任務，不可另建重複排程。驗收只讀 GitHub／公開站，不修改原 ChatGPT Site 或舊排程。
+詳細查核見 HANDOFF-CODEX.md「已建立的 Codex 單次驗收」。其他 AI 看不到 Codex 本機任務不代表不存在。
