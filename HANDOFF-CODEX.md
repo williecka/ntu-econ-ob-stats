@@ -81,6 +81,14 @@
 - README 同步到 205 場、129 影片及現行全自動流程；統計規則與既有 verify.cjs 未弱化。
 - 原 ChatGPT Site 與舊排程未修改。首次真實排程尚待以下驗收。
 
+### 本次修正驗收紀錄（2026-12-10）
+- 程式提交：`4b04ee72cf25c9a92554fe3e49466556961c0670`。
+- GitHub Actions [run 48533229535](https://github.com/williecka/ntu-econ-ob-stats/actions/runs/48533229535) 全部成功：流程測試、三項既有回歸、指定 artifact 等待與 Pages 部署。
+- 公開首頁與四個資源均 HTTP 200 且逐位元組等於本機建置；版本雜湊為 style.css `3589d21d`、data.js `ba7d70e7`、videos.js `1b18bc4e`、app.js `248a2fca`。由聚合器計算，不可照抄硬寫。
+- 獨立副本實際抓取目前來源：`CANDIDATE_ONLY 207 12 207 14 0`、`INPUTS_UNCHANGED`、`ROSTER_UNCHANGED`；league / jim 均 reachable True、無 SOURCE_WARNING；`VIDEOS_UNCHANGED total 129 new 0 matched 119`。三項回歸通過，最終 `REFRESH_VERIFIED 0`，沒有把探測副本資料推送。
+- 本機測試含 13 種失敗注入與成功回寫情境、4 組 artifact 測試。兩份工作流 YAML 語法已檢查。
+- 這證明本次 push 部署及目前來源的無異動流程可用，尚不能代替明天真正的 schedule 觸發與 GitHub runner 外部來源驗收。
+
 ## 5. 待辦與下一步（Codex 接續清單）
 
 1. **觀察首次週五自動排程（2026-12-11 09:00 台灣時間）**：檢查 `Weekly Auto-Update (Fri 09:00 Asia/Taipei)` 是否自動觸發、無錯誤 Issue，且若聯盟有週四更新，新站能自動同步並刷新 `index.html` 版本雜湊。
