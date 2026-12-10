@@ -1,0 +1,10 @@
+請接續維護「台大經濟 OB｜隊史數據」GitHub Pages 網站（倉庫：williecka/ntu-econ-ob-stats，公開網址：https://williecka.github.io/ntu-econ-ob-stats/）。
+
+開始前請先依序閱讀根目錄的 AGENTS.md、HANDOFF-CODEX.md 與 README.md，並從現有程式碼與資料快照接續，不要從零重做。
+
+請遵守以下原則：
+1. 任何修改後都必須在 site/ 執行 python3 -B aggregate.py ..、node verify.cjs、python3 -B verify_roster.py 並全數通過。
+2. 完整保留既有規則：官方隊史計分、場編前四碼跨年歸季、歷史例外（2017185 更正、2021093 棄賽 7:0、2026-04-11 季後賽排除）、缺值不補零、七局制與投手角色拆分、公開 YouTube 連結規則、index.html 自動防快取版本號，以及僅發佈 site/dist。
+3. 原 ChatGPT 網站仍在線，未經我明確確認不要修改原站或停用舊排程。
+
+請先確認目前的 git 狀態、在本地跑完回歸測試，並回報目前可重現狀態與接下來待辦（特別是 2026-12-11 週五 09:00 台灣時間的首次全自動排程驗收）。

@@ -1,0 +1,78 @@
+# 台大經濟 OB｜隊史數據：Codex 交接文件
+
+- **交接基準日**：2026-12-10（台灣時間，Asia/Taipei）
+- **新站公開網址（GitHub Pages）**：https://williecka.github.io/ntu-econ-ob-stats/
+- **GitHub 倉庫**：https://github.com/williecka/ntu-econ-ob-stats （Public，`main` 分支）
+- **原站網址（ChatGPT Sites，目前仍在線）**：https://ntu-econ-ob-stats.williecka.chatgpt.site/
+- **分享與權限規則**：網站知道網址即可瀏覽；程式碼與部署權限由倉庫擁有者（`williecka`）掌握。**未經擁有者確認前，不要修改原站或停用原 ChatGPT 排程。**
+
+---
+
+## 1. 已完成之移轉與升級項目
+
+本專案由原 ChatGPT Sites 版本 27（基準日 2026-12-03）完整還原至 GitHub Pages，未從零重做，並完成以下強化：
+
+1. **完整還原與本機／線上核對**
+   - 原始快照以 `python3 -B aggregate.py ..` 重建，`dist/data.js` 位元組完全一致；`node verify.cjs` 與 `python3 -B verify_roster.py` 全數通過。
+   - 已唯讀核對原站 6 個分頁、隊徽、戰績總表與篩選行為，確認新站呈現一致。
+2. **併入 2026 球季第 14 場已核對戰報（`2026017`）**
+   - 場次：`2026/12/5`（中正A），台大經濟OB（先攻）`1 : 14` 負於 永春TB。
+   - 原始戰報：`raw/1-wXI0cJqm8T2kmJLyq-Ot8unIRIk2YT4eWU2WU5GBM8.csv`（打擊 25 PA / 21 AB / 3 H / 1 R；投球 6.0 IP / 14 R / 7 ER；0 筆異常旗標）。
+   - 更新後基準：
+     - **頁首基準日**：`截至 2026-12-05`
+     - **2026 球季官方戰績**：已賽 14、3 勝 11 敗 0 和（勝率 21.43%、勝差 9、平均失分 10.214、平均得分 8.857）
+     - **隊史總成績（2015–2026）**：已賽 205、82 勝、114 敗、9 和
+3. **影片同步驗證通過**
+   - 已於 GitHub Actions 實測外部來源，兩個 YouTube 頻道（`league`、`jim`）皆為 `reachable True`。
+   - PR #1 已於 `main` 合併，影片總數由 119 支更新至 **129 支**（已對應場編 **119 支**，未確認 10 支）。
+4. **升級為「每週五 09:00（台灣時間）安全全自動更新」**
+   - 新增 `auto_merge_candidate.py`：驗證候選 `official.csv`、`standings.csv`、`schedule.json` 不縮水且表頭相符、新戰報具完整雙隊抬頭，且忽略純換行符差異，僅合併實質異動、絕不刪除歷史 `raw/*.csv`。
+   - 更新 `site/aggregate.py`：
+     - `asof` 自動取最新已完賽場次日期、`end` 自動隨最新正式場編年度擴充（跨入 2027 自動生效）。
+     - 自動為 `site/dist/index.html` 的 `style.css`、`data.js`、`videos.js`、`app.js` 加上 8 碼 SHA-256 防快取參數（`?v=<hash>`）。
+   - 更新 `site/verify.cjs`：完整保留所有歷史規則斷言（2015–2025、2017185、2021093、2026-04-11 排除、2026136、七局制、缺值、角色拆分、名單與影片檢查），並將最新進行中球季與隊史總場數改為與 `league` 官方總表交叉驗證且不得低於歷史基線（`>= 204` 場、`2026 >= 13` 場）。
+   - 新增 `.github/workflows/deploy-pages.yml`、`.github/workflows/weekly-refresh.yml`、`.gitignore`。
+   - 註：`weekly-refresh.yml` 在 `GITHUB_TOKEN` push 到 `main` 後直接於同一個 job 執行 `actions/deploy-pages@v4`，避免 `GITHUB_TOKEN` push 不觸發 `on: push` 導致網站未更新的問題。
+
+---
+
+## 2. 專案重要檔案對照
+
+| 路徑 | 用途 |
+| :--- | :--- |
+| `AGENTS.md` | Codex 自動載入的開發規則、測試指令與安全邊界 |
+| `README.md` | 原始交接規格、外部資料來源 URL 與驗收基準 |
+| `refresh_inputs.py` | 抓取聯盟賽程、公開 Google Sheets CSV 與指定年度已完賽戰報至候選目錄 |
+| `auto_merge_candidate.py` | 驗證並安全合併候選目錄至正式快照（只增改、不刪歷史） |
+| `site/aggregate.py` | 整併資料產出 `site/dist/data.js`，並自動更新 `site/dist/index.html` 的 `?v=<hash>` |
+| `site/roster.py` / `site/refresh_roster.py` | 球員身份識別與聯盟公開名單（`Playerlist.Json`）同步 |
+| `site/refresh_videos.py` | 抓取雙 YouTube 頻道公開影片並更新 `site/dist/videos.js` |
+| `site/reconcile_2017.py` | 2017185 更正戰報還原邏輯 |
+| `site/verify.cjs` / `site/verify_roster.py` | 資料、介面、公式、影片與球員身份回歸測試 |
+| `site/dist/` | **唯一公開發佈目錄**（HTML / CSS / JS / `team-logo.png`） |
+| `.github/workflows/deploy-pages.yml` | `main` 異動時跑回歸測試並發佈 `site/dist` 到 GitHub Pages |
+| `.github/workflows/weekly-refresh.yml` | 每週五台灣時間 09:00（UTC `0 1 * * 5`）全自動抓資料、驗證、commit 與部署 |
+
+---
+
+## 3. 外部資料來源與維運風險
+
+- **聯盟賽程／名單**：`https://xinheyakiugang1.surge.sh/Schedule.Json`、`Playerlist.Json`
+- **公開 Google Sheets**：
+  - 全例行賽（`A:S`）：`1ceWrqSPofsM8E2CgIMUglkiXLQAWpQ-7ZPqWB_ahhbs`
+  - 官方戰績表（`A:P`）：`1drN5UaTSu0mxLKnFkaPogdZLuZMZu-a7XeP1bW6xUUg`
+  - 2017185 更正表：`1cekWG3OXOUdb_yCoW18kZcSBLTwZmkYdv5Pu1GXM0sI`
+- **YouTube 頻道**：`https://www.youtube.com/@channel-wk7bj`、`https://www.youtube.com/@jimcytsai`
+- **已知維運注意事項**：
+  1. **GitHub Actions 60 天閒置暫停機制**：休賽季若連續 60 天無新 commit，排程會自動暫停；開季前須至 Actions 頁面手動點 **Enable workflow**。
+  2. **YouTube 限流風險**：若雲端 IP 短暫遭 YouTube 限流，`refresh_videos.py` 會印出 `SOURCE_WARNING` 並保留既有 `videos.js`，不會刪除舊片。
+  3. **聯盟表單與賽程不同步**：若當週有戰報抓取失敗（`failed > 0`）或候選驗證失敗，`weekly-refresh.yml` 會略過合併、保留原站並開立 GitHub Issue 通知。
+
+---
+
+## 4. 待辦與下一步（Codex 接續清單）
+
+1. **觀察首次週五自動排程（2026-12-11 09:00 台灣時間）**：檢查 `Weekly Auto-Update (Fri 09:00 Asia/Taipei)` 是否自動觸發、無錯誤 Issue，且若聯盟有週四更新，新站能自動同步並刷新 `index.html` 版本雜湊。
+2. **（可選）列出 PR #1 新增的 10 支影片明細**：若擁有者仍需查看，可在 `main` 執行 `git show 7f8b507 -- site/dist/videos.js` 整理清單。
+3. **切換決策（需擁有者確認）**：首次週五排程驗證無誤後，由擁有者決定何時公告新網址並手動停用原 ChatGPT 排程／下線原站。
+4. **跨入 2027 球季前檢核**：`weekly-refresh.yml` 已設定自動取台灣時間當年作為 `--season`，跨年首次跑完時建議確認 `2026` 季末補賽（若有跨年補賽，歸季規則仍以場編前四碼為準）是否需手動補指定 `--season 2026` 執行一次 `workflow_dispatch`。
