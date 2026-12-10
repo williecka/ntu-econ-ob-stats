@@ -11,10 +11,13 @@ on:
       - 'schedule.json'
       - 'raw/**'
       - '.github/workflows/deploy-pages.yml'
+      - 'scripts/**'
+      - 'tests/**'
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -42,6 +45,11 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Test refresh failure paths and Pages artifact visibility
+        run: |
+          python3 -B -m unittest discover -s tests -p 'test_*.py'
+          node --test tests/pages-artifact.test.cjs
+
       - name: Rebuild data and run regression tests
         working-directory: site
         run: |
@@ -53,9 +61,16 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Upload site/dist artifact only
+        id: upload
         uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
+
+      - name: Wait for this run's uploaded Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+        run: node scripts/wait_pages_artifact.cjs
 
       - name: Deploy to GitHub Pages
         id: deployment

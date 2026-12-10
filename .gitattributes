@@ -1,0 +1,4 @@
+# Keep hashed public assets identical on Windows and Linux.
+/site/dist/*.js text eol=lf
+/site/dist/*.css text eol=lf
+/site/dist/*.html text eol=lf

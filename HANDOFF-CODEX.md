@@ -70,9 +70,28 @@
 
 ---
 
-## 4. 待辦與下一步（Codex 接續清單）
+## 4. 2026-12-10 Codex 修正
+
+- 新增隔離更新器 `scripts/weekly_refresh.py`。候選遭拒、來源錯誤/警告、頻道不可讀或回歸失敗皆以非零退出碼阻擋整次更新，原始快照保持；成功後才回寫列明的檔案，不刪歷史 raw。
+- 週更 commit 必須同時符合整體 success 與 verified=true。告警統一由 failure() 觸發，包含來源、回歸、push、artifact 與部署錯誤；Issue 不再錯稱「推送後部署失敗」時倉庫也完全未變更。
+- 先前 run 48085124598 的 artifact 上傳 finalized 後，deploy-pages 緊接著查詢為 0 筆。此症狀符合官方 issue https://github.com/actions/deploy-pages/issues/451 所述可見性延遲，但不能僅憑日誌定論服務端根因。
+- 兩條部署路徑加入有界的同 run artifact ID 確認：兩次可見才執行部署，讀取需 actions:read。只重試唯讀查詢，不重試可能已送出的部署 POST。最終部署仍以 Actions 與公開網址實測為準。
+- 新增失敗注入測試（來源錯誤、候選不完整、合併拒絕、影片警告、回歸失敗均不回寫），以及 artifact 延遲/錯誤/重複/過期測試；兩條工作流都執行。
+- `.gitattributes` 固定公開文字資源 LF，aggregate 明確輸出 UTF-8/LF，避免 Windows 與 Linux 換行造成防快取雜湊漂移。
+- README 同步到 205 場、129 影片及現行全自動流程；統計規則與既有 verify.cjs 未弱化。
+- 原 ChatGPT Site 與舊排程未修改。首次真實排程尚待以下驗收。
+
+## 5. 待辦與下一步（Codex 接續清單）
 
 1. **觀察首次週五自動排程（2026-12-11 09:00 台灣時間）**：檢查 `Weekly Auto-Update (Fri 09:00 Asia/Taipei)` 是否自動觸發、無錯誤 Issue，且若聯盟有週四更新，新站能自動同步並刷新 `index.html` 版本雜湊。
 2. **（可選）列出 PR #1 新增的 10 支影片明細**：若擁有者仍需查看，可在 `main` 執行 `git show 7f8b507 -- site/dist/videos.js` 整理清單。
 3. **切換決策（需擁有者確認）**：首次週五排程驗證無誤後，由擁有者決定何時公告新網址並手動停用原 ChatGPT 排程／下線原站。
 4. **跨入 2027 球季前檢核**：`weekly-refresh.yml` 已設定自動取台灣時間當年作為 `--season`，跨年首次跑完時建議確認 `2026` 季末補賽（若有跨年補賽，歸季規則仍以場編前四碼為準）是否需手動補指定 `--season 2026` 執行一次 `workflow_dispatch`。
+
+### 首次自動執行驗收
+1. 新 run 為 event=schedule、main 分支，記錄實際開始時間與 SHA。
+2. 候選零失敗且無缺連結；名單成功、影片無 SOURCE_WARNING 且兩頻道 reachable True；三項回歸及流程測試全過。
+3. 有變動才產生 bot commit，歷史 raw 無刪除；只上傳 site/dist，指定 artifact 可見，部署成功。
+4. 公開首頁四個 ?v= 必須等於各公開資源 SHA-256 前八碼，資料與部署產物一致。
+5. 無變動時不推送、不部署；失敗時檢查 Issue 與實際主分支/公開站狀態，不以整體綠燈或沒有 Issue 代替來源核對。
+6. 手動或 push 部署成功不能代替 2026-12-11 09:00 的 schedule 觸發驗收。

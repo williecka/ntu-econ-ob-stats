@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
   pages: write
   id-token: write
   issues: write
@@ -35,9 +36,11 @@ jobs:
 
       - name: Determine target season (Asia/Taipei)
         id: meta
+        env:
+          REQUESTED_SEASON: ${{ inputs.season }}
         run: |
-          if [ -n "${{ github.event.inputs.season }}" ]; then
-            SEASON="${{ github.event.inputs.season }}"
+          if [ -n "$REQUESTED_SEASON" ]; then
+            SEASON="$REQUESTED_SEASON"
           else
             SEASON=$(TZ=Asia/Taipei date +%Y)
           fi
@@ -56,61 +59,20 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Fetch and safely merge candidate league tables and scorecards
-        id: candidate
+      - name: Test refresh failure paths and Pages artifact visibility
         run: |
-          set +e
-          SEASON="${{ steps.meta.outputs.season }}"
-          CAND="candidate-${SEASON}"
-          rm -rf "$CAND"
-          python3 -B refresh_inputs.py "$CAND" --season "$SEASON" > candidate.log 2>&1
-          RC=$?
-          cat candidate.log
-          if [ "$RC" -ne 0 ]; then
-            echo "WARNING: refresh_inputs.py failed (rc=$RC); keeping verified snapshot."
-            echo "status=source_error" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          FAILED=$(awk '/^CANDIDATE_ONLY/{print $NF}' candidate.log)
-          if [ "${FAILED:-1}" != "0" ]; then
-            echo "WARNING: $FAILED scorecard(s) failed review; keeping verified snapshot."
-            echo "status=partial_review" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          python3 -B auto_merge_candidate.py "$CAND" > merge.log 2>&1
-          MRC=$?
-          cat merge.log
-          rm -rf "$CAND"
-          if [ "$MRC" -ne 0 ]; then
-            echo "WARNING: auto_merge_candidate.py rejected update (rc=$MRC); keeping verified snapshot."
-            echo "status=merge_rejected" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "status=ok" >> "$GITHUB_OUTPUT"
+          python3 -B -m unittest discover -s tests -p 'test_*.py'
+          node --test tests/pages-artifact.test.cjs
 
-      - name: Refresh roster and videos (keep prior data on source failure)
+      - name: Prepare and verify the complete weekly snapshot in isolation
         id: refresh
-        working-directory: site
-        run: |
-          set +e
-          python3 -B refresh_roster.py > ../roster.log 2>&1
-          echo "roster_rc=$?" >> "$GITHUB_OUTPUT"
-          cat ../roster.log
-
-          python3 -B refresh_videos.py > ../videos.log 2>&1
-          echo "videos_rc=$?" >> "$GITHUB_OUTPUT"
-          cat ../videos.log
-
-      - name: Rebuild data.js and run full regression tests
-        id: verify
-        working-directory: site
-        run: |
-          python3 -B aggregate.py ..
-          node verify.cjs
-          python3 -B verify_roster.py
+        env:
+          TARGET_SEASON: ${{ steps.meta.outputs.season }}
+        run: python3 -B scripts/weekly_refresh.py --season "$TARGET_SEASON"
 
       - name: Commit and push verified changes to main
         id: push
+        if: success() && steps.refresh.outputs.verified == 'true'
         run: |
           CHANGED=$(git status --porcelain official.csv standings.csv schedule.json raw/ site/reference/ntu-econ-roster.json site/dist/data.js site/dist/videos.js site/dist/index.html)
           if [ -z "$CHANGED" ]; then
@@ -132,19 +94,40 @@ jobs:
         uses: actions/configure-pages@v5
 
       - name: Upload site/dist artifact only
+        id: upload
         if: steps.push.outputs.changed == '1'
         uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist
+
+      - name: Wait for this run's uploaded Pages artifact
+        if: steps.push.outputs.changed == '1'
+        env:
+          PAGES_ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+        run: node scripts/wait_pages_artifact.cjs
 
       - name: Deploy updated site to GitHub Pages
         id: deployment
         if: steps.push.outputs.changed == '1'
         uses: actions/deploy-pages@v4
 
-      - name: Notify via Issue on failure or rejected candidate
-        if: failure() || steps.candidate.outputs.status == 'partial_review' || steps.candidate.outputs.status == 'merge_rejected'
+      - name: Notify via Issue on any update or deployment failure
+        if: failure()
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REFRESH_OUTCOME: ${{ steps.refresh.outcome }}
+          PUSH_OUTCOME: ${{ steps.push.outcome }}
+          DEPLOY_OUTCOME: ${{ steps.deployment.outcome }}
         run: |
-          gh issue create \
-            --title "每週自動更新異常提醒 (${{ steps.meta.outputs.today }})" \
-            --body "每週五 09:00（台灣時間）自動更新流程偵測到異常或驗證未通過，已保留原網站資料不覆蓋。請查看本次執行紀錄：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          cat > "$RUNNER_TEMP/weekly-failure.md" <<EOF
+          每週自動更新未完成，請檢查執行紀錄：$RUN_URL
+
+          - 來源更新與完整回歸：$REFRESH_OUTCOME
+          - commit/push：$PUSH_OUTCOME
+          - Pages 部署：$DEPLOY_OUTCOME
+
+          來源或驗證失敗時，不會回寫候選快照、推送或部署。
+          若已推送但部署失敗，GitHub main 可能已更新，公開站仍須確認；請依紀錄處理，不要假設兩者一致。
+          原 ChatGPT Site 與舊排程未變更。
+          EOF
+          gh issue create --title "每週自動更新異常提醒 (${{ steps.meta.outputs.today }})" --body-file "$RUNNER_TEMP/weekly-failure.md"

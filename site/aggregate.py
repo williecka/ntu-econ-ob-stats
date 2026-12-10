@@ -135,7 +135,7 @@ with (src/'standings.csv').open(encoding='utf-8-sig',newline='') as f:
    'pct':decimal(r[8].rstrip('%')),'gb':decimal(r[9]),'raAvg':decimal(r[10]),'rsAvg':decimal(r[11])}
 standings={y:[r['w'],r['l'],r['t']] for y,r in league.items()}
 out={'games':games,'players':players,'start':start,'end':end,'asof':asof,'bat':cols,'pitch':pcols,'standings':standings,'league':league}
-Path('dist/data.js').write_text('window.BOX='+json.dumps(out,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';\n')
+Path('dist/data.js').write_text('window.BOX='+json.dumps(out,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+';\n',encoding='utf-8',newline='\n')
 import hashlib
 index_path=Path('dist/index.html')
 if index_path.exists():
@@ -145,4 +145,4 @@ if index_path.exists():
   if ap.exists():
    ver=hashlib.sha256(ap.read_bytes()).hexdigest()[:8]
    html=re.sub(rf'((?:href|src)="){re.escape(asset)}(?:\?v=[0-9a-f]+)?(")',rf'\g<1>{asset}?v={ver}\g<2>',html)
- index_path.write_text(html,encoding='utf-8')
+ index_path.write_text(html,encoding='utf-8',newline='\n')

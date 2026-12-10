@@ -49,9 +49,16 @@ python3 -m http.server 8080 --directory site/dist
 ## 4. 自動化工作流與安全邊界
 - `.github/workflows/deploy-pages.yml`：`push` 到 `main` 時執行 `aggregate.py` + `verify.cjs` + `verify_roster.py`，全部通過才只發佈 `site/dist`。
 - `.github/workflows/weekly-refresh.yml`：每週五 09:00（`Asia/Taipei`，UTC `0 1 * * 5`）自動執行：
-  1. `refresh_inputs.py` 抓候選表與當年已完賽戰報至暫存目錄（不直接覆蓋）。
+  1. `scripts/weekly_refresh.py` 在隔離副本調用 `refresh_inputs.py` 抓候選表與當年已完賽戰報至暫存目錄（不直接覆蓋）。
   2. 僅在 `failed == 0` 時呼叫 `auto_merge_candidate.py` 做防縮水／雙抬頭驗證並合併實際異動（保留所有歷史 `raw/*.csv`）。
-  3. 執行 `site/refresh_roster.py` 與 `site/refresh_videos.py`（來源失敗保留舊檔）。
-  4. 執行 `aggregate.py`、`verify.cjs`、`verify_roster.py`。
+  3. 執行 `site/refresh_roster.py` 與 `site/refresh_videos.py`。非零退出碼、影片 SOURCE_WARNING 或任一頻道不可讀均失敗，不回寫、不推送、不部署任何部分更新。
+  4. 在隔離副本執行 `aggregate.py`、`verify.cjs`、`verify_roster.py`；全部通過後才回寫限定快照。
   5. 全部通過且有實質檔案變動時，才自動 commit/push 至 `main` 並直接部署 GitHub Pages；若失敗或候選遭拒，則保留舊站不動並自動開立 GitHub Issue 告警。
 - **未經使用者明確確認前**：不可刪除歷史 `raw/*.csv`、不可停用或修改原 ChatGPT 網站／排程、不可弱化 `verify.cjs` 的歷史規則斷言。
+
+## 5. 工作流維護驗證
+- 除三項既有命令外，修改更新/部署流程必跑 `python3 -B -m unittest discover -s tests -p 'test_*.py'` 與 `node --test tests/pages-artifact.test.cjs`。
+- `.refresh-work/` 僅暫存，不可提交或公開。歷史 raw 不刪除，生成資料只在通過完整驗證後回寫。
+- 兩個工作流上傳後都必須等待同 run 指定 artifact 可見，才單次執行 deploy-pages；不得盲目重送部署 POST。
+- 所有週更失敗透過 failure() 告警；部署失敗時倉庫可能已推送，告警不可宣稱所有狀態均未改動。
+- 公開文字資源固定 UTF-8/LF，保留依內容產生的 ?v=，不可手動硬寫。
