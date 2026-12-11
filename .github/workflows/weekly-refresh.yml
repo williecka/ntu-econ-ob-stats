@@ -4,8 +4,6 @@ on:
   schedule:
     # UTC 週五 01:17 = 台灣時間週五 09:17，避開整點。
     - cron: '17 1 * * 5'
-    # Temporary real scheduler check: December 11, 11:43 Taipei.
-    - cron: '43 3 11 12 *'
   workflow_dispatch:
     inputs:
       season:

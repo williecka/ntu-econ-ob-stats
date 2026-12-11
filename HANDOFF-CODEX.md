@@ -1,6 +1,6 @@
 # 台大經濟 OB｜隊史數據：Codex 交接文件
 
-- **交接基準日**：2026-12-10（台灣時間，Asia/Taipei）
+- **最近更新**：2026-12-11（台灣時間，Asia/Taipei）
 - **新站公開網址（GitHub Pages）**：https://williecka.github.io/ntu-econ-ob-stats/
 - **GitHub 倉庫**：https://github.com/williecka/ntu-econ-ob-stats （Public，`main` 分支）
 - **原站網址（ChatGPT Sites，目前仍在線）**：https://ntu-econ-ob-stats.williecka.chatgpt.site/
@@ -51,7 +51,7 @@
 | `site/verify.cjs` / `site/verify_roster.py` | 資料、介面、公式、影片與球員身份回歸測試 |
 | `site/dist/` | **唯一公開發佈目錄**（HTML / CSS / JS / `team-logo.png`） |
 | `.github/workflows/deploy-pages.yml` | `main` 異動時跑回歸測試並發佈 `site/dist` 到 GitHub Pages |
-| `.github/workflows/weekly-refresh.yml` | 每週五台灣時間 09:00（UTC `0 1 * * 5`）全自動抓資料、驗證、commit 與部署 |
+| `.github/workflows/weekly-refresh.yml` | 每週五台灣時間 09:17（UTC `17 1 * * 5`）自動抓資料、驗證，有實質異動時提交與部署 |
 
 ---
 
@@ -89,19 +89,16 @@
 - 本機測試含 13 種失敗注入與成功回寫情境、4 組 artifact 測試。兩份工作流 YAML 語法已檢查。
 - 這證明本次 push 部署及目前來源的無異動流程可用，尚不能代替明天真正的 schedule 觸發與 GitHub runner 外部來源驗收。
 
-## 已建立的 Codex 單次驗收（避免重複建立）
+## 2026-12-11 排程調整與驗收
 
-已建立並於 2026-12-10 再次確認啟用的 Codex 單次驗收任務：2026-12-11 09:15（Asia/Taipei，UTC+08:00），名稱「驗收台大經濟 OB 首次週五排程」，ID `fb4f6f12-0790-45f0-9290-52835081043b`，狀態 ACTIVE，綁定本對話。若 GitHub run 仍在執行，持續追蹤至完成或失敗後回報；沒有對應 run 則查至當日 11:00 後回報異常。後續 AI 必須先查此 ID 並沿用既有任務，不可另建重複排程。驗收只讀 GitHub／公開站，不修改原 ChatGPT Site 或舊排程。
-
-- 此任務是 Codex 本對話的驗收追蹤，與 GitHub 每週五 09:00 的資料更新工作流不同；不是新增第二份更新工作流。
-- 已透過 automation view 與本機設定讀回確認：啟用、單次、09:15、目標為本對話；本機時區 Taipei Standard Time（UTC+08:00），建立於 2026-12-10 晚間，下一次為 12/11 09:15。
-- 已查核本機同專案驗收任務只有這一個。若本 AI 無法存取該 Codex 任務，只回報無法確認，不因看不到就另建。
-- 驗收完成、失敗或需要使用者處理時回報，得出結果後停止此一次性驗收；不得停用 GitHub 週更或原 ChatGPT 舊排程。
-- 本紀錄取代較早報告中的「未建立／未安排 Codex 驗收」說明。
+- 原訂 09:00 的自動執行至 11:00 無紀錄，Codex 單次驗收已結束並移除。工作流當時在預設分支 `main` 且為啟用狀態。GitHub 公開紀錄不足以確定原因。
+- 正式排程移至每週五 09:17（Asia/Taipei），避開整點。當日暫時加入 11:43 的排程測試，至 12:03 無自動執行紀錄，已移除該時段。工作流現在會在日誌列出事件類型及對應 cron。
+- 以 GitHub runner [手動跑完週更](https://github.com/williecka/ntu-econ-ob-stats/actions/runs/48710474121)。14 份當季戰報零失敗，名單與兩個 YouTube 頻道正常，三項回歸及流程測試通過，結果為 `REFRESH_VERIFIED 0`，因此略過發布。
+- 下次正式排程是 2026-12-18 09:17 台灣時間。須在 Actions 看到 `event=schedule` 與 `Trigger: schedule, schedule: 17 1 * * 5`，才能驗收正式自動觸發。
 
 ## 5. 待辦與下一步（Codex 接續清單）
 
-1. **觀察首次週五自動排程（2026-12-11 09:00 台灣時間）**：檢查 `Weekly Auto-Update (Fri 09:00 Asia/Taipei)` 是否自動觸發、無錯誤 Issue，且若聯盟有週四更新，新站能自動同步並刷新 `index.html` 版本雜湊。
+1. **驗收下次週五自動排程（2026-12-18 09:17 台灣時間）**：檢查 `Weekly Auto-Update (Fri 09:17 Asia/Taipei)` 是否自動觸發、有無錯誤 Issue，且若聯盟有新資料，新站能自動同步並刷新 `index.html` 版本雜湊。
 2. **（可選）列出 PR #1 新增的 10 支影片明細**：若擁有者仍需查看，可在 `main` 執行 `git show 7f8b507 -- site/dist/videos.js` 整理清單。
 3. **切換決策（需擁有者確認）**：首次週五排程驗證無誤後，由擁有者決定何時公告新網址並手動停用原 ChatGPT 排程／下線原站。
 4. **跨入 2027 球季前檢核**：`weekly-refresh.yml` 已設定自動取台灣時間當年作為 `--season`，跨年首次跑完時建議確認 `2026` 季末補賽（若有跨年補賽，歸季規則仍以場編前四碼為準）是否需手動補指定 `--season 2026` 執行一次 `workflow_dispatch`。
@@ -112,4 +109,4 @@
 3. 有變動才產生 bot commit，歷史 raw 無刪除；只上傳 site/dist，指定 artifact 可見，部署成功。
 4. 公開首頁四個 ?v= 必須等於各公開資源 SHA-256 前八碼，資料與部署產物一致。
 5. 無變動時不推送、不部署；失敗時檢查 Issue 與實際主分支/公開站狀態，不以整體綠燈或沒有 Issue 代替來源核對。
-6. 手動或 push 部署成功不能代替 2026-12-11 09:00 的 schedule 觸發驗收。
+6. 自動觸發應以新執行紀錄的 `schedule` 事件及日誌中的正式 cron 為準。
