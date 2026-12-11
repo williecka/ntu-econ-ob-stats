@@ -30,14 +30,13 @@ Windows 可用 `python` / `py -3`，設定 `PYTHONUTF8=1`。公共文字資源�
 - 投手率值用七局制；先發第一任，後援最後一任，其他中繼；單一投手屬先發。OBP、OPS、RC 等是依戰報可用欄位的公式，四死未拆分時有適用限制。不要把缺值當零補齊或未核對就改成聯盟另一套公式。
 - 影片 129 支，其中 119 支已連到場編（2026-12-10 查核）。影片有賽事、球季及來源篩選；同場多個連結歸組，僅連公開 YouTube，不重新上傳。影片與戰報快照更新日期可不同；影片出現不代表已有經核對的比分。
 
-## 每週五 09:00（Asia/Taipei）維護
-2026-12-11 09:15 台灣時間的 Codex 單次驗收已啟用，任務 ID `fb4f6f12-0790-45f0-9290-52835081043b`；沿用既有任務，勿重建。詳見 HANDOFF-CODEX.md 的單次驗收紀錄。
-GitHub `.github/workflows/weekly-refresh.yml` 已啟用 UTC `0 1 * * 5`；一般週四聯盟會更新。原 ChatGPT 排程不受此工作流影響。
+## 每週五 09:17（Asia/Taipei）維護
+GitHub `.github/workflows/weekly-refresh.yml` 使用 UTC `17 1 * * 5`。2026-12-11 原訂 09:00 的首次自動排程未留下執行紀錄，改到 09:17 以避開整點尖峰。一般週四聯盟會更新。
 - `scripts/weekly_refresh.py --season 2026` 在 `.refresh-work/` 隔離副本執行候選下載、合併、名單、影片及三項回歸；所有步驟成功後才回寫限定快照檔案，保留歷史 `raw`。
 - 候選摘要缺失、戰報失敗/缺連結、合併拒絕、來源非零退出碼、影片 `SOURCE_WARNING` 或任一頻道不可讀，一律阻擋整次更新並回傳失敗。即使另一來源有新資料也不發布部分更新。
 - 工作流只有 `verified=true` 且有實質變動才 commit/push 和部署。所有失敗由 `failure()` 觸發 Issue；若已推送後才部署失敗，Issue 會明確區分倉庫與公開站狀態。
 - 部署前 `scripts/wait_pages_artifact.cjs` 在同一次 run 確認上傳回傳的 artifact ID、名稱、大小、未過期，連續兩次可見才部署；最多 12 次、間隔 5 秒。僅重試唯讀查詢，不重試部署 POST；逾時或權限錯誤阻擋部署。
-- 首次真正 `schedule` 觸發仍須於 2026-12-11 09:00 後驗收；無異動略過部署不能視為發布分支已驗收。
+- 到 Actions 確認事件為 `schedule`，並核對資料抓取、測試及部署結果。無實質異動時，週更成功後會略過提交和部署。
 - 比賽索引：https://xinheyakiugang1.surge.sh/Schedule.Json ；逐年對戰 https://xinheyakiugang1.surge.sh/ScoreCardList.html?team1=台大經濟OB&year=2026 ；戰績 https://xinheyakiugang1.surge.sh/Teamrecord.html?year=2026 。年度須隨後續正式場編擴充。
 - 公開 Google Sheets CSV：例行賽表「全例行賽」A:S：1ceWrqSPofsM8E2CgIMUglkiXLQAWpQ-7ZPqWB_ahhbs；官方「戰績表」A:P：1drN5UaTSu0mxLKnFkaPogdZLuZMZu-a7XeP1bW6xUUg。逐場從正式戰報連結的原始表讀「紀錄單送出」A1:AJ55。2017185 更正表：1cekWG3OXOUdb_yCoW18kZcSBLTwZmkYdv5Pu1GXM0sI。
 - 在根目錄可先試 `python -B refresh_inputs.py candidate-2026 --season 2026`。這只抓候選表及該球季已報比分的戰報，舊季更正按需指定。核對場編、隊名、正式比分、戰報兩隊、打席及出局數；候選缺資料時不要覆蓋上一版本。暫存新資料加上所有經驗證的歷史 `raw` 才可重建；不要把只含新季戰報的候選目錄直接拿去重建全站。若正式表與賽程不同步，僅接受已交叉確認的部分。確認後才以候選表更新正式快照並重新執行聚合器。

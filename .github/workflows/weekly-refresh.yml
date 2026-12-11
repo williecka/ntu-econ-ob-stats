@@ -1,9 +1,11 @@
-name: Weekly Auto-Update (Fri 09:00 Asia/Taipei)
+name: Weekly Auto-Update (Fri 09:17 Asia/Taipei)
 
 on:
   schedule:
-    # UTC 週五 01:00 = 台灣時間（Asia/Taipei, UTC+8）週五 09:00
-    - cron: '0 1 * * 5'
+    # UTC 週五 01:17 = 台灣時間週五 09:17，避開整點。
+    - cron: '17 1 * * 5'
+    # Temporary real scheduler check: December 11, 11:43 Taipei.
+    - cron: '43 3 11 12 *'
   workflow_dispatch:
     inputs:
       season:
@@ -38,6 +40,8 @@ jobs:
         id: meta
         env:
           REQUESTED_SEASON: ${{ inputs.season }}
+          TRIGGER_EVENT: ${{ github.event_name }}
+          TRIGGER_CRON: ${{ github.event.schedule }}
         run: |
           if [ -n "$REQUESTED_SEASON" ]; then
             SEASON="$REQUESTED_SEASON"
@@ -48,6 +52,7 @@ jobs:
           echo "season=$SEASON" >> "$GITHUB_OUTPUT"
           echo "today=$TODAY" >> "$GITHUB_OUTPUT"
           echo "Target season: $SEASON (Taipei date: $TODAY)"
+          printf 'Trigger: %s, schedule: %s\n' "$TRIGGER_EVENT" "${TRIGGER_CRON:-manual}"
 
       - name: Set up Python
         uses: actions/setup-python@v5

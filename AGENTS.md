@@ -48,7 +48,7 @@ python3 -m http.server 8080 --directory site/dist
 
 ## 4. 自動化工作流與安全邊界
 - `.github/workflows/deploy-pages.yml`：`push` 到 `main` 時執行 `aggregate.py` + `verify.cjs` + `verify_roster.py`，全部通過才只發佈 `site/dist`。
-- `.github/workflows/weekly-refresh.yml`：每週五 09:00（`Asia/Taipei`，UTC `0 1 * * 5`）自動執行：
+- `.github/workflows/weekly-refresh.yml`：每週五 09:17（`Asia/Taipei`，UTC `17 1 * * 5`）自動執行：
   1. `scripts/weekly_refresh.py` 在隔離副本調用 `refresh_inputs.py` 抓候選表與當年已完賽戰報至暫存目錄（不直接覆蓋）。
   2. 僅在 `failed == 0` 時呼叫 `auto_merge_candidate.py` 做防縮水／雙抬頭驗證並合併實際異動（保留所有歷史 `raw/*.csv`）。
   3. 執行 `site/refresh_roster.py` 與 `site/refresh_videos.py`。非零退出碼、影片 SOURCE_WARNING 或任一頻道不可讀均失敗，不回寫、不推送、不部署任何部分更新。
@@ -63,6 +63,5 @@ python3 -m http.server 8080 --directory site/dist
 - 所有週更失敗透過 failure() 告警；部署失敗時倉庫可能已推送，告警不可宣稱所有狀態均未改動。
 - 公開文字資源固定 UTF-8/LF，保留依內容產生的 ?v=，不可手動硬寫。
 
-## 6. 已有單次驗收，禁止重複建立
-已建立並於 2026-12-10 再次確認啟用的 Codex 單次驗收任務：2026-12-11 09:15（Asia/Taipei，UTC+08:00），名稱「驗收台大經濟 OB 首次週五排程」，ID `fb4f6f12-0790-45f0-9290-52835081043b`，狀態 ACTIVE，綁定本對話。若 GitHub run 仍在執行，持續追蹤至完成或失敗後回報；沒有對應 run 則查至當日 11:00 後回報異常。後續 AI 必須先查此 ID 並沿用既有任務，不可另建重複排程。驗收只讀 GitHub／公開站，不修改原 ChatGPT Site 或舊排程。
-詳細查核見 HANDOFF-CODEX.md「已建立的 Codex 單次驗收」。其他 AI 看不到 Codex 本機任務不代表不存在。
+## 6. 週更排程驗收
+2026-12-11 的 Codex 單次驗收已結束。台灣時間 11:00 前查不到原訂 09:00 的 GitHub 排程執行紀錄。後續週更以 09:17 為準，查核方式及歷史紀錄見 HANDOFF-CODEX.md。
