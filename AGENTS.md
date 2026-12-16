@@ -7,7 +7,7 @@
 - **正式發佈根目錄**：`site/dist/`（**切勿**將專案根目錄發佈為公開網站）。
 - **公開網址**：`https://williecka.github.io/ntu-econ-ob-stats/`
 - **GitHub 倉庫**：`https://github.com/williecka/ntu-econ-ob-stats`（Public，`main` 分支）
-- **原站（唯讀參考，勿修改或停用舊排程）**：`https://ntu-econ-ob-stats.williecka.chatgpt.site/`
+- **舊網址（Sites v29，僅轉址）**：`https://ntu-econ-ob-stats.williecka.chatgpt.site/`。保留入口與權限。原週五 09:00 的 ChatGPT 任務已暫停，勿恢復或重建。所有資料與前端只維護 GitHub 版本。
 
 ## 2. 必跑建置與回歸測試指令
 任何資料、腳本或前端修改後，**必須**在 `site/` 目錄執行並全數通過：
@@ -54,7 +54,7 @@ python3 -m http.server 8080 --directory site/dist
   3. 執行 `site/refresh_roster.py` 與 `site/refresh_videos.py`。非零退出碼、影片 SOURCE_WARNING 或任一頻道不可讀均失敗，不回寫、不推送、不部署任何部分更新。
   4. 在隔離副本執行 `aggregate.py`、`verify.cjs`、`verify_roster.py`；全部通過後才回寫限定快照。
   5. 全部通過且有實質檔案變動時，才自動 commit/push 至 `main` 並直接部署 GitHub Pages；若失敗或候選遭拒，則保留舊站不動並自動開立 GitHub Issue 告警。
-- **未經使用者明確確認前**：不可刪除歷史 `raw/*.csv`、不可停用或修改原 ChatGPT 網站／排程、不可弱化 `verify.cjs` 的歷史規則斷言。
+- **未經使用者明確確認前**：不可刪除歷史 `raw/*.csv`、不可修改或下架轉址入口、不可重新啟用原站週更、不可弱化 `verify.cjs` 的歷史規則斷言。
 
 ## 5. 工作流維護驗證
 - 除三項既有命令外，修改更新/部署流程必跑 `python3 -B -m unittest discover -s tests -p 'test_*.py'` 與 `node --test tests/pages-artifact.test.cjs`。

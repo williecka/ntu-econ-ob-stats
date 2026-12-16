@@ -1,10 +1,18 @@
 # 台大經濟 OB｜隊史數據：Codex 交接文件
 
-- **最近更新**：2026-12-11（台灣時間，Asia/Taipei）
+- **最近更新**：原站 v29 轉址上線，舊排程已暫停（時間均為 Asia/Taipei）
 - **新站公開網址（GitHub Pages）**：https://williecka.github.io/ntu-econ-ob-stats/
 - **GitHub 倉庫**：https://github.com/williecka/ntu-econ-ob-stats （Public，`main` 分支）
-- **原站網址（ChatGPT Sites，目前仍在線）**：https://ntu-econ-ob-stats.williecka.chatgpt.site/
-- **分享與權限規則**：網站知道網址即可瀏覽；程式碼與部署權限由倉庫擁有者（`williecka`）掌握。**未經擁有者確認前，不要修改原站或停用原 ChatGPT 排程。**
+- **舊書籤入口（ChatGPT Sites v29）**：https://ntu-econ-ob-stats.williecka.chatgpt.site/
+- **維護範圍**：GitHub Pages 是唯一正式站。保留舊網址與原有公開閱讀、編輯權限。未經擁有者另行確認，請勿修改或下架轉址頁、重新啟用舊排程或發布舊版資料。
+
+## 目前狀態與轉址驗收
+
+- 擁有者已確認切換。原站最後一個完整資料版本為 v28，保留供復原。比對兩站 205 場、129 部影片，只有 `asof` 不同。GitHub 顯示最後完賽日 2026-12-05。
+- 原 Sites 專案 v29 使用獨立的 `out/` 目錄。首頁以 `location.replace` 自動前往正式站，另有 HTML 自動轉址及手動連結。舊版 `dist/` 僅供歷史參考。GitHub Pages 仍只發布 `site/dist/`。
+- 已用 Chrome 從舊網址進入 GitHub，確認顯示隊史總成績。兩站回應正常，四個公開資源的雜湊與建置一致。
+- 已在 ChatGPT 網頁版的「已排程」核對原站網址與專案識別碼，暫停「每週更新台大經濟 OB 戰績」（週五 09:00），操作選項已變為「繼續」。Sites 關聯清單未顯示此任務，日後如需查核請以網頁版為準。
+- GitHub 週五 09:17 的週更維持啟用。12/18 10:00 已有 Codex 單次驗收安排，請勿重建。以下較早的操作紀錄僅供追溯。
 
 ---
 
@@ -100,7 +108,7 @@
 
 1. **驗收下次週五自動排程（2026-12-18 09:17 台灣時間）**：檢查 `Weekly Auto-Update (Fri 09:17 Asia/Taipei)` 是否自動觸發、有無錯誤 Issue，且若聯盟有新資料，新站能自動同步並刷新 `index.html` 版本雜湊。
 2. **（可選）列出 PR #1 新增的 10 支影片明細**：若擁有者仍需查看，可在 `main` 執行 `git show 7f8b507 -- site/dist/videos.js` 整理清單。
-3. **切換決策（需擁有者確認）**：首次週五排程驗證無誤後，由擁有者決定何時公告新網址並手動停用原 ChatGPT 排程／下線原站。
+3. **舊書籤驗收**：確認舊網址仍能自動前往 GitHub Pages，保留轉址入口，勿另建資料更新任務。
 4. **跨入 2027 球季前檢核**：`weekly-refresh.yml` 已設定自動取台灣時間當年作為 `--season`，跨年首次跑完時建議確認 `2026` 季末補賽（若有跨年補賽，歸季規則仍以場編前四碼為準）是否需手動補指定 `--season 2026` 執行一次 `workflow_dispatch`。
 
 ### 首次自動執行驗收

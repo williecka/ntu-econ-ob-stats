@@ -1,6 +1,6 @@
 # 台大經濟 OB｜隊史數據：跨 AI 維護
 目前以 GitHub `williecka/ntu-econ-ob-stats` 的 `main` 為協作來源，正式站為 https://williecka.github.io/ntu-econ-ob-stats/ 。先依序閱讀 `AGENTS.md`、`HANDOFF-CODEX.md`、本文件；沿用快照，不從零重做。
-原 ChatGPT Site 與舊排程仍保留，未經使用者明確確認不可修改或停用。
+[原 ChatGPT Site](https://ntu-econ-ob-stats.williecka.chatgpt.site/) 已改為自動轉址，舊書籤可繼續使用。原週五 09:00 的 ChatGPT 任務已暫停。網站與資料只在本倉庫維護，請勿重建舊排程或下架轉址頁。
 
 ## 本機驗證與發布
 標準 Python 3.11、Node.js 20，無 npm 套件、資料庫或外部 API key。在 `site/` 依序執行：
