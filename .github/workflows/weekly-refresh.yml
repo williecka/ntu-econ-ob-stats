@@ -59,7 +59,7 @@ jobs:
           echo "season=$SEASON" >> "$GITHUB_OUTPUT"
           echo "today=$TODAY" >> "$GITHUB_OUTPUT"
           echo "Target season: $SEASON (Taipei date: $TODAY)"
-          printf 'Trigger: %s, schedule: %s\n' "$TRIGGER_EVENT" "${TRIGGER_CRON:-manual}"
+          printf 'Trigger: %s, schedule: %s\n' "$TRIGGER_EVENT" "${TRIGGER_CRON:-none}"
 
       - name: Set up Python
         uses: actions/setup-python@v5
