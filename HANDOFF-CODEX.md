@@ -1,6 +1,6 @@
 # 台大經濟 OB｜隊史數據：Codex 交接文件
 
-- **最近更新**：原站 v29 轉址上線，舊排程已暫停（時間均為 Asia/Taipei）
+- **最近更新**：2026-12-18 加入週更備援與無異動紀錄，修復 YouTube 訂閱失敗處理（時間均為 Asia/Taipei）
 - **新站公開網址（GitHub Pages）**：https://williecka.github.io/ntu-econ-ob-stats/
 - **GitHub 倉庫**：https://github.com/williecka/ntu-econ-ob-stats （Public，`main` 分支）
 - **舊書籤入口（ChatGPT Sites v29）**：https://ntu-econ-ob-stats.williecka.chatgpt.site/
@@ -12,7 +12,7 @@
 - 原 Sites 專案 v29 使用獨立的 `out/` 目錄。首頁以 `location.replace` 自動前往正式站，另有 HTML 自動轉址及手動連結。舊版 `dist/` 僅供歷史參考。GitHub Pages 仍只發布 `site/dist/`。
 - 已用 Chrome 從舊網址進入 GitHub，確認顯示隊史總成績。兩站回應正常，四個公開資源的雜湊與建置一致。
 - 已在 ChatGPT 網頁版的「已排程」核對原站網址與專案識別碼，暫停「每週更新台大經濟 OB 戰績」（週五 09:00），操作選項已變為「繼續」。Sites 關聯清單未顯示此任務，日後如需查核請以網頁版為準。
-- GitHub 週五 09:17 的週更維持啟用。12/18 10:00 已有 Codex 單次驗收安排，請勿重建。以下較早的操作紀錄僅供追溯。
+- 12/18 的單次驗收已結束並移除。每週五改由 09:17 GitHub 主排程、10:17 本機 Codex 檢查與 13:47 GitHub 雲端備援共同維護。已建立長期檢查，勿重建。下方較早的操作紀錄僅供追溯。
 
 ---
 
@@ -102,19 +102,27 @@
 - 原訂 09:00 的自動執行至 11:00 無紀錄，Codex 單次驗收已結束並移除。工作流當時在預設分支 `main` 且為啟用狀態。GitHub 公開紀錄不足以確定原因。
 - 正式排程移至每週五 09:17（Asia/Taipei），避開整點。當日暫時加入 11:43 的排程測試，至 12:03 無自動執行紀錄，已移除該時段。工作流現在會在日誌列出事件類型及對應 cron。
 - 以 GitHub runner [手動跑完週更](https://github.com/williecka/ntu-econ-ob-stats/actions/runs/48710474121)。14 份當季戰報零失敗，名單與兩個 YouTube 頻道正常，三項回歸及流程測試通過，結果為 `REFRESH_VERIFIED 0`，因此略過發布。
-- 下次正式排程是 2026-12-18 09:17 台灣時間。須在 Actions 看到 `event=schedule` 與 `Trigger: schedule, schedule: 17 1 * * 5`，才能驗收正式自動觸發。
+- 12/18 後續追查見下一節。請區分排程預定時間、實際建立時間和執行結果。
+
+## 2026-12-18 週更修復與實測
+
+- 09:17 的[原排程](https://github.com/williecka/ntu-econ-ob-stats/actions/runs/50241775278)至 14:39:51 才建立，日誌為 `Trigger: schedule, schedule: 17 1 * * 5`。14 份戰報零失敗，兩頻道 Atom 均回傳 503，週更中止，[Issue #2](https://github.com/williecka/ntu-econ-ob-stats/issues/2) 建立，無部分發布。GitHub 未提供本次延遲原因。12/11 則查無排程執行紀錄。
+- `04e5426` 增加定時備援、外部補跑和逐次摘要。修復 Atom 迭代器讀完後遺失記錄，暫時性網路錯誤可有限重試，備援仍須驗證同一頻道。持續失敗或資料不可信仍整批阻擋。原有三項回歸、9 個 Python 測試及 4 個 Node 測試通過。
+- 19:26 [以日期檔觸發補跑](https://github.com/williecka/ntu-econ-ob-stats/actions/runs/50285535719)，14 份戰報零失敗，名單不變，雙頻道可讀。提交 `7d1e17c` 更正官方排名 18 至 19，新增兩部舊賽事影片（2024020、2025142）。隊史仍為 205 場，影片 131 支，121 支有場編。確認 artifact 17220348798 及 Pages 成功，公開首頁和四個資源逐位元組符合建置。
+- 19:29 [無異動再驗](https://github.com/williecka/ntu-econ-ob-stats/actions/runs/50285947812) 以日期檔加上一次性 recheck 註記，確認 `REFRESH_VERIFIED 0`、摘要成功、略過資料提交與部署。兩次實測皆為外部 push，尚待下一週驗收固定時間與自動去重。
+- 當週的補跑檔只有 `.github/weekly-request.txt`，由本機 Codex 檢查 main 最新 SHA 及當日紀錄後以當天台灣日期覆寫。不得強推。此 push 不觸發獨立 Pages 工作流。兩個 GitHub 排程會以 `scripts/weekly_due.py` 檢查先前自動成功紀錄，能略過遲到的重複工作。無論有無新比賽，都要核對完成的 Actions 紀錄。
 
 ## 5. 待辦與下一步（Codex 接續清單）
 
-1. **驗收下次週五自動排程（2026-12-18 09:17 台灣時間）**：檢查 `Weekly Auto-Update (Fri 09:17 Asia/Taipei)` 是否自動觸發、有無錯誤 Issue，且若聯盟有新資料，新站能自動同步並刷新 `index.html` 版本雜湊。
+1. **驗收 2026-12-25 新流程**。10:17 的 Codex 長期備援將檢查當日執行，若漏跑或失敗則在確認沒有排隊中或執行中任務後補跑一次。13:47 的雲端備援獨立於本機，即使本機離線仍由 GitHub 排程。若先前已推送、部署卻失敗，應檢查 Pages，不能以無變動證明網站已更新。
 2. **（可選）列出 PR #1 新增的 10 支影片明細**：若擁有者仍需查看，可在 `main` 執行 `git show 7f8b507 -- site/dist/videos.js` 整理清單。
 3. **舊書籤驗收**：確認舊網址仍能自動前往 GitHub Pages，保留轉址入口，勿另建資料更新任務。
 4. **跨入 2027 球季前檢核**：`weekly-refresh.yml` 已設定自動取台灣時間當年作為 `--season`，跨年首次跑完時建議確認 `2026` 季末補賽（若有跨年補賽，歸季規則仍以場編前四碼為準）是否需手動補指定 `--season 2026` 執行一次 `workflow_dispatch`。
 
-### 首次自動執行驗收
-1. 新 run 為 event=schedule、main 分支，記錄實際開始時間與 SHA。
+### 每週驗收
+1. 記錄 main 的事件、實際時間及 SHA。遇到 `ALREADY_VERIFIED` 要追到該次成功執行。
 2. 候選零失敗且無缺連結；名單成功、影片無 SOURCE_WARNING 且兩頻道 reachable True；三項回歸及流程測試全過。
 3. 有變動才產生 bot commit，歷史 raw 無刪除；只上傳 site/dist，指定 artifact 可見，部署成功。
 4. 公開首頁四個 ?v= 必須等於各公開資源 SHA-256 前八碼，資料與部署產物一致。
 5. 無變動時不推送、不部署；失敗時檢查 Issue 與實際主分支/公開站狀態，不以整體綠燈或沒有 Issue 代替來源核對。
-6. 自動觸發應以新執行紀錄的 `schedule` 事件及日誌中的正式 cron 為準。
+6. GitHub 定時執行看 `schedule` 與 cron，外部補跑看 `push` 與日期檔提交，手動操作為 `workflow_dispatch`。

@@ -64,4 +64,6 @@ python3 -m http.server 8080 --directory site/dist
 - 公開文字資源固定 UTF-8/LF，保留依內容產生的 ?v=，不可手動硬寫。
 
 ## 6. 週更排程驗收
-2026-12-11 的 Codex 單次驗收已結束。台灣時間 11:00 前查不到原訂 09:00 的 GitHub 排程執行紀錄。後續週更以 09:17 為準，查核方式及歷史紀錄見 HANDOFF-CODEX.md。
+- 每週五台灣時間 09:17 主排程、13:47 雲端備援。兩者使用同一工作流，`scripts/weekly_due.py` 核對本週五 09:17 起 main 的自動成功紀錄。延遲的排程可略過重複更新，摘要須提供先前成功紀錄。
+- 10:17 已設本機 Codex 長期檢查，勿重建。當日漏跑或失敗且無待執行工作時，僅更新 `.github/weekly-request.txt` 的日期觸發一次補跑。不改工作流或資料。該檔案的 main push 會立即執行完整週更，勿在一般修改時順手改動。手動維護仍可用 workflow_dispatch。
+- 沒有比賽也要保留 Actions 紀錄。無實質變動必須看到 `REFRESH_VERIFIED 0` 和成功摘要，略過資料提交與部署。失敗或沒有紀錄都不可當作「沒有新資料」。歷史與驗收見 HANDOFF-CODEX.md。
