@@ -1,9 +1,15 @@
 name: Weekly Auto-Update (Fri 09:17 Asia/Taipei)
+run-name: "台大經濟 OB 週更 · ${{ github.event.schedule || (github.event_name == 'push' && '外部補跑') || '手動' }}"
 
 on:
   schedule:
     # UTC 週五 01:17 = 台灣時間週五 09:17，避開整點。
     - cron: '17 1 * * 5'
+    # 台灣週五 13:47 雲端備援。當週已有自動更新成功時只記錄結果。
+    - cron: '47 5 * * 5'
+  push:
+    branches: [main]
+    paths: ['.github/weekly-request.txt']
   workflow_dispatch:
     inputs:
       season:
@@ -28,11 +34,14 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Determine target season (Asia/Taipei)
         id: meta
@@ -67,8 +76,14 @@ jobs:
           python3 -B -m unittest discover -s tests -p 'test_*.py'
           node --test tests/pages-artifact.test.cjs
 
+      - name: Check for an earlier successful Friday run
+        id: due
+        if: github.event_name == 'schedule'
+        run: python3 -B scripts/weekly_due.py
+
       - name: Prepare and verify the complete weekly snapshot in isolation
         id: refresh
+        if: steps.due.outputs.prior == ''
         env:
           TARGET_SEASON: ${{ steps.meta.outputs.season }}
         run: python3 -B scripts/weekly_refresh.py --season "$TARGET_SEASON"
@@ -113,6 +128,38 @@ jobs:
         id: deployment
         if: steps.push.outputs.changed == '1'
         uses: actions/deploy-pages@v4
+
+      - name: Record every weekly check, including no changes
+        if: always()
+        env:
+          CHECK_DATE: ${{ steps.meta.outputs.today }}
+          PRIOR: ${{ steps.due.outputs.prior }}
+          CHANGED: ${{ steps.push.outputs.changed }}
+          RESULT: ${{ job.status }}
+          DEPLOYED: ${{ steps.deployment.outcome }}
+          CRON: ${{ github.event.schedule }}
+        run: |
+          {
+            echo "## 台大經濟 OB 週更 $CHECK_DATE（台灣時間）"
+            echo "觸發方式 $GITHUB_EVENT_NAME $CRON · 執行結果 $RESULT · Pages $DEPLOYED"
+            echo
+            if [[ "$RESULT" != success ]]; then
+              echo "更新未完成，請檢查失敗步驟。"
+            elif [[ -n "$PRIOR" ]]; then
+              echo "本週[已完成更新檢查]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$PRIOR)，略過重複作業。"
+            elif [[ "$CHANGED" == 0 ]]; then
+              echo "戰報、名單、影片及回歸驗證完成。無實質異動，未提交或部署。"
+            elif [[ "$CHANGED" == 1 && "$DEPLOYED" == success ]]; then
+              echo "驗證完成，已推送異動並發布至 GitHub Pages。"
+            else
+              echo "無法確認週更結果。"
+              exit 1
+            fi
+            echo
+            echo '~~~'
+            grep -hE '^(CANDIDATE_ONLY |INPUTS_|ROSTER_|FEED_RECOVERED |league |jim |VIDEOS_)' .refresh-work/logs/*.log 2>/dev/null || true
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Notify via Issue on any update or deployment failure
         if: failure()

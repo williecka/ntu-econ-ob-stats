@@ -6,7 +6,9 @@ import json
 from pathlib import Path
 import re
 import sys
+import time
 import unicodedata
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
@@ -55,12 +57,25 @@ def dicts(x):
     elif isinstance(x,list):
         for v in x: yield from dicts(v)
 
+def transient(exc):
+    return not isinstance(exc, HTTPError) or exc.code in (408,500,502,503,504)
+
+def page_data(url):
+    for attempt in range(3):
+        try:
+            s = fetch(url)
+            m = re.search(r'var ytInitialData\s*=\s*',s)
+            if not m: raise ValueError('public channel list has no data')
+            d,_ = json.JSONDecoder().raw_decode(s[m.end():])
+            return d
+        except (URLError,TimeoutError,ConnectionError,ValueError) as exc:
+            if attempt==2 or not transient(exc): raise
+            print('PAGE_RETRY',url,attempt+1,str(exc),file=sys.stderr)
+            time.sleep(2**attempt)
+
 def page_rows(source,path):
     handle,identifier,_ = CHANNELS[source]
-    s = fetch(f'{YT}/@{handle}/{path}')
-    m = re.search(r'var ytInitialData\s*=\s*',s)
-    if not m: raise ValueError('public channel list has no data')
-    d,_ = json.JSONDecoder().raw_decode(s[m.end():])
+    d = page_data(f'{YT}/@{handle}/{path}')
     if d.get('metadata',{}).get('channelMetadataRenderer',{}).get('externalId') != identifier:
         raise ValueError('channel identity mismatch')
     ret=[]
@@ -73,17 +88,63 @@ def page_rows(source,path):
             if t: ret.extend(rows_from_title(id,t,source))
     return ret
 
-def feed_rows(source):
+def atom_rows(source,query):
     _,identifier,_=CHANNELS[source]
-    root=ET.fromstring(fetch(f'{YT}/feeds/videos.xml?channel_id={identifier}'))
+    root=ET.fromstring(fetch(f'{YT}/feeds/videos.xml?{query}'))
     if root.tag != '{'+NS['a']+'}feed': raise ValueError('expected YouTube Atom feed')
+    entries=root.findall('a:entry', NS)
+    if not entries: raise ValueError('empty YouTube feed')
     rows=[]
-    for entry in root.findall('a:entry', NS):
+    for entry in entries:
         if entry.findtext('yt:channelId',namespaces=NS) != identifier: raise ValueError('feed channel identity mismatch')
-        recs=rows_from_title(entry.findtext('yt:videoId',default='',namespaces=NS),entry.findtext('a:title',default='',namespaces=NS),source)
-        for v in recs:
-            v['published']=entry.findtext('a:published',default='',namespaces=NS)[:10]
-        rows.extend(recs)
+        video=entry.findtext('yt:videoId',default='',namespaces=NS)
+        title=entry.findtext('a:title',default='',namespaces=NS)
+        if not VID.fullmatch(video) or not title.strip(): raise ValueError('incomplete YouTube feed')
+        for v in rows_from_title(video,title,source):
+            published=entry.findtext('a:published',default='',namespaces=NS)[:10]
+            if published: v['published']=published
+            rows.append(v)
+    return rows
+
+def uploads_rows(source,playlist):
+    """Replace the 15-item Atom window only with verified public uploads."""
+    identifier=CHANNELS[source][1]
+    data=page_data(f'{YT}/playlist?list={playlist}')
+    if not any(n.get('playlistId')==playlist for n in dicts(data.get('header',{}))):
+        raise ValueError('wrong uploads playlist')
+    rows=[]
+    seen=set()
+    for node in dicts(data.get('contents',{})):
+        item=node.get('lockupViewModel',{})
+        if item.get('contentType')!='LOCKUP_CONTENT_TYPE_VIDEO': continue
+        video=item.get('contentId','')
+        title=text_of(item.get('metadata',{}).get('lockupMetadataViewModel',{}).get('title',{}))
+        owners={n['browseId'] for n in dicts(item) if 'browseId' in n}
+        if owners!={identifier} or not VID.fullmatch(video) or not title.strip():
+            raise ValueError('unverified uploads entry')
+        if video in seen: continue
+        seen.add(video)
+        rows.extend(rows_from_title(video,title,source))
+        if len(seen)==15: return rows
+    raise ValueError('incomplete uploads window')
+
+def feed_rows(source):
+    identifier=CHANNELS[source][1]
+    playlist='UU'+identifier[2:]
+    # Retry transient transport failures only. Identity and parsing errors are fatal.
+    for attempt,query in enumerate((f'channel_id={identifier}',f'channel_id={identifier}',
+                                    f'playlist_id={playlist}')):
+        try:
+            rows=atom_rows(source,query)
+        except (URLError,TimeoutError,ConnectionError) as exc:
+            if not transient(exc): raise
+            print('FEED_RETRY',source,attempt+1,str(exc),file=sys.stderr)
+            time.sleep(2**attempt)
+        else:
+            if attempt: print('FEED_RECOVERED',source,'uploads-atom' if attempt==2 else 'channel-atom')
+            return rows
+    rows=uploads_rows(source,playlist)
+    print('FEED_RECOVERED',source,'verified-uploads-page')
     return rows
 
 def source_roles(match):
@@ -198,6 +259,9 @@ def main():
     for f in failures: print('SOURCE_WARNING',*f,file=sys.stderr)
     for s in CHANNELS:
         print(s, sum(v['source']==s for v in data), 'collected', sum(v['source']==s for v in incoming.values()), 'reachable', s in seen)
+    if failures or seen!=set(CHANNELS):
+        print('VIDEOS_FAILED keeping verified videos',file=sys.stderr)
+        return 2
     changed=save(data) if data or seen else False
     print('VIDEOS_CHANGED' if changed else 'VIDEOS_UNCHANGED', 'total',len(data),'new',len(out.keys()-current.keys()),'matched',sum('code' in v for v in data))
     return 2 if not seen else 0
